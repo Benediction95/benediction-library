@@ -20,12 +20,13 @@
   --paper:#f3ebdc;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#e9e9ec;color:var(--ink);font-family:var(--ui);
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#e9e9ec;color:var(--ink);font-family:var(--ui);
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 button:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 /* ---------- scene ---------- */
+#scene{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 #canvas{position:absolute;left:0;top:0;width:1600px;height:893px;transform-origin:0 0}
 #photo{position:absolute;inset:0;width:1600px;height:893px;object-fit:cover;pointer-events:none}
 #ui{position:absolute}
@@ -146,6 +147,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-o
 @keyframes eq{0%{height:3px}100%{height:14px}}
 .narrow .np h1{font-size:24px}
 .narrow .toptag{display:none}
+@media (max-height:520px){.rd-top{height:46px}.rd-dock{bottom:8px;padding:3px 6px 3px 3px}.rd-dock img{width:28px;height:28px}.rd-run,.rd-no{top:12px}.rd-no{top:auto;bottom:9px}.rd-head{padding:.6em 0 1em}.rd-head h2{font-size:21px}}
 @media (max-width:600px){.rd-top .ti{display:none}.rd-top{padding:0 10px;gap:8px}}
 .narrow .ctl{gap:2px}.narrow .loop span{display:none}.narrow .loop{padding:0 7px}
 
@@ -250,6 +252,7 @@ body.night .lamp{border-color:rgba(239,228,207,.35)}
 </style>
 </head>
 <body>
+<div id="scene">
 <div id="canvas">
   <img id="photo" alt="" src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_090202_4d0fafbd-23da-4c57-9c79-70ab572912b6.png&w=2400&q=88">
 
@@ -296,6 +299,7 @@ body.night .lamp{border-color:rgba(239,228,207,.35)}
   <div id="tip"><b></b><span></span></div>
 </div>
 
+</div>
 <div id="reader" aria-hidden="true">
   <div class="rd-bg" id="rdBg"></div>
   <div class="rd-top">
@@ -627,13 +631,15 @@ let RL = {};
 function readerLayout(keep){
   const oldPage = reader.spread * reader.per;
   const vw = innerWidth, vh = innerHeight;
-  const single = vw < 820 || vh > vw*1.15;
-  const topH = 60, dockH = 76;
-  let H = Math.min(740, vh - topH - dockH);
-  let W = single ? Math.min(560, vw - 20) : Math.min(1120, vw - 140, H*1.55);
+  const short = vh < 520;
+  const single = short || vw < 820 || vh > vw*1.15;
+  const topH = short ? 46 : 60, dockH = short ? 58 : 76;
+  let H = Math.min(short ? 600 : 900, vh - topH - dockH);
+  let W = short ? Math.min(760, vw - 110) : single ? Math.min(vw >= 700 ? 680 : 560, vw - 20, H*0.78) : Math.min(1120, vw - 140, H*1.55);
+  if (single && !short && vw < 700) W = Math.min(560, vw - 20);
   const L = (vw - W)/2, T = topH + (vh - topH - dockH - H)/2;
-  const padX = single ? Math.max(22, Math.min(40, W*.07)) : Math.max(36, Math.min(58, W*.05));
-  const padT = 58, padB = 54;
+  const padX = single ? Math.max(22, Math.min(44, W*.07)) : Math.max(36, Math.min(58, W*.05));
+  const padT = short ? 34 : 58, padB = short ? 30 : 54;
   const pageW = single ? W : W/2;
   const innerW = pageW - padX*2, gap = padX*2;
   RL = {single, W, H, L, T, pageW, innerW, gap};
@@ -644,15 +650,15 @@ function readerLayout(keep){
   const winW = single ? innerW : innerW*2 + gap;
   Object.assign(win.style,{left:padX+'px',top:padT+'px',width:winW+'px',height:(H-padT-padB)+'px'});
   flow.style.columnCount = single ? 1 : 2; flow.style.columnGap = gap + 'px'; flow.style.width = winW + 'px';
-  flow.style.fontSize = (single && vw < 420 ? 15.5 : 16.5) + 'px';
+  flow.style.fontSize = (short ? 15 : vw < 420 ? 15.5 : single && vw >= 700 ? 18 : 16.5) + 'px';
   reader.per = single ? 1 : 2; reader.stepW = (innerW + gap) * reader.per;
   const P = $('rdPrev'), N = $('rdNext');
-  if (single){
+  if (single && !short){
     Object.assign(P.style,{top:(T+H-40)+'px',marginTop:'0',width:'40px',height:'40px',left:'6px'});
     Object.assign(N.style,{top:(T+H-40)+'px',marginTop:'0',width:'40px',height:'40px',left:(vw-46)+'px'});
   } else {
-    Object.assign(P.style,{top:'50%',marginTop:'-23px',width:'46px',height:'46px',left:Math.max(8, L-62)+'px'});
-    Object.assign(N.style,{top:'50%',marginTop:'-23px',width:'46px',height:'46px',left:Math.min(vw-54, L+W+16)+'px'});
+    Object.assign(P.style,{top:'50%',marginTop:'-23px',width:'46px',height:'46px',left:Math.max(4, L-54)+'px'});
+    Object.assign(N.style,{top:'50%',marginTop:'-23px',width:'46px',height:'46px',left:Math.min(vw-50, L+W+8)+'px'});
   }
   if (keep && reader.i >= 0){ paginate(); go(Math.floor(oldPage / reader.per), true); }
 }
